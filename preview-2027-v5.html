@@ -46,7 +46,7 @@ html,body,.header,.nav-list,.action,.day-stop,.nav-link{transition:background-co
 .nav-link:after{transition:transform .32s}
 .view:not([hidden]){animation:enter .52s cubic-bezier(.2,.8,.3,1)}
 @keyframes enter{from{opacity:0;transform:translateY(14px)}}
-.home-copy h1 em{display:inline-block;animation:enter .78s ease-out}
+.home-copy h1 em{display:inline-block}
 #hero-frame video{object-fit:cover;object-position:50% 73%}
 #hero-frame :is(img,video){transition:opacity .55s,transform .8s}
 #hero-frame:not(:popover-open) :is(img,video){transform:scale(1.035) translate(var(--x,0),var(--y,0))}
@@ -110,8 +110,49 @@ body{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
 #filters{gap:12px;margin-bottom:18px}
 #filters button{letter-spacing:.02em}
 }
-</style></head>
-<body>
+</style><style>
+#vale-intro{display:none}
+@media (prefers-reduced-motion:no-preference){
+.vale-opening #vale-intro{display:grid;position:fixed;inset:0;z-index:1000;place-items:center;background:var(--ivory);color:var(--forest);pointer-events:none;user-select:none;animation:valeCurtain 1.38s cubic-bezier(.72,0,.26,1) both}
+#vale-intro .wordmark{font-size:clamp(68px,8vw,112px);align-items:center;animation:valeInk .57s cubic-bezier(.2,.75,.34,1) both}
+#vale-intro small{font-size:clamp(9px,1vw,13px);letter-spacing:.38em;padding-left:.38em;margin-top:12px}
+#vale-intro svg{width:1.95em;height:auto;margin-top:.20em;color:var(--olive)}
+#vale-intro path{stroke-dasharray:1;animation:valeLine .58s .13s ease-in-out both}
+.vale-opening #home .media-wrap{animation:valeFrame .69s .73s cubic-bezier(.2,.72,.24,1) both}
+.vale-opening #home h1 span,.vale-opening #home h1 em{display:inline-block;animation:valeInk .44s .85s both}
+.vale-opening #home h1 em{animation-delay:.98s}
+@keyframes valeInk{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes valeLine{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes valeCurtain{0%,47%{clip-path:inset(0);opacity:1}100%{clip-path:inset(0 0 100%);opacity:0;visibility:hidden}}
+@keyframes valeFrame{from{clip-path:inset(0 0 100%);transform:scale(.98)}to{clip-path:inset(0);transform:none}}
+}
+</style>
+</head>
+<body><div id="vale-intro" aria-hidden="true" inert>
+ <span class="wordmark">Valë<small>Beach Bar</small>
+ <svg viewBox="0 0 200 22" fill="none" aria-hidden="true"><path pathLength="1" d="M1 13 C40 13 52 -1 81 6 S125 25 156 14 Q178 7 199 10" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/></svg>
+ </span>
+</div>
+<script>
+(()=>{
+ const intro=document.getElementById('vale-intro'),key='vale:v5:intro'
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ if(motion.matches||document.hidden||(location.hash&&location.hash!=='#home'))return
+ try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch{return}
+ const events=['pointerdown','keydown','wheel','touchstart','hashchange','pagehide','scroll']
+ function end(){
+  document.documentElement.classList.remove('vale-opening')
+  events.forEach(name=>window.removeEventListener(name,end,true))
+  motion.removeEventListener('change',end)
+  intro.remove()
+ }
+ setTimeout(end,1460)
+ events.forEach(name=>window.addEventListener(name,end,{capture:true,passive:true}))
+ motion.addEventListener('change',end)
+ document.documentElement.classList.add('vale-opening')
+})()
+</script>
+
 <a class="skip" href="#main" id="skip" data-t="skip">Skip to content</a>
 <header class="header"><nav class="nav" aria-label="Main navigation"><a class="wordmark" href="#home" aria-label="Valë Beach Bar">Valë<small>Beach Bar</small></a><ul id="nav-list" class="nav-list"><li><a class="nav-link" href="#home" data-t="home">Home</a></li><li><a class="nav-link" href="#beach" data-t="beach">Beach & lounge</a></li><li><a class="nav-link" href="#restaurant" data-t="restaurant">Restaurant & bar</a></li><li><a class="nav-link" href="#day" data-t="dayNav">A day at Valë</a></li><li><a class="nav-link" href="#map" data-t="mapNav">Valë map</a></li><li><a class="nav-link" href="#gallery" data-t="gallery">Gallery</a></li><li><a class="nav-link" href="#visit" data-t="visit">Visit us</a></li></ul><div class="nav-end"><div class="languages" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="sq" aria-pressed="false">SQ</button><button data-lang="it" aria-pressed="false">IT</button></div><a class="action" href="#visit" data-t="plan">Plan your visit</a><button class="menu-toggle" aria-label="Open navigation" aria-controls="nav-list" aria-expanded="false">☰</button></div></nav></header>
 <main id="main" tabindex="-1">
