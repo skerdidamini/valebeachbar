@@ -154,7 +154,7 @@ body{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
 </script>
 
 <a class="skip" href="#main" id="skip" data-t="skip">Skip to content</a>
-<header class="header"><nav class="nav" aria-label="Main navigation"><a class="wordmark" href="#home" aria-label="Valë Beach Bar">Valë<small>Beach Bar</small></a><ul id="nav-list" class="nav-list"><li><a class="nav-link" href="#home" data-t="home">Home</a></li><li><a class="nav-link" href="#beach" data-t="beach">Beach & lounge</a></li><li><a class="nav-link" href="#restaurant" data-t="restaurant">Restaurant & bar</a></li><li><a class="nav-link" href="#day" data-t="dayNav">A day at Valë</a></li><li><a class="nav-link" href="#map" data-t="mapNav">Valë map</a></li><li><a class="nav-link" href="#gallery" data-t="gallery">Gallery</a></li><li><a class="nav-link" href="#visit" data-t="visit">Visit us</a></li></ul><div class="nav-end"><div class="languages" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="sq" aria-pressed="false">SQ</button><button data-lang="it" aria-pressed="false">IT</button></div><a class="action" href="#visit" data-t="plan">Plan your visit</a><button class="menu-toggle" aria-label="Open navigation" aria-controls="nav-list" aria-expanded="false">☰</button></div></nav></header>
+<header class="header"><nav class="nav" aria-label="Main navigation"><a class="wordmark" href="#home" aria-label="Valë Beach Bar">Valë<small>Beach Bar</small></a><ul id="nav-list" class="nav-list"><li><a class="nav-link" href="#home" data-t="home">Home</a></li><li><a class="nav-link" href="#beach" data-t="beach">Beach & lounge</a></li><li><a class="nav-link" href="#restaurant" data-t="restaurant">Restaurant & bar</a></li><li><a class="nav-link" href="#day" data-t="dayNav">A day at Valë</a></li><li><a class="nav-link" href="#map" data-t="mapNav">Valë map</a></li><li><a class="nav-link" href="#gallery" data-t="gallery">Gallery</a></li><li><a class="nav-link" href="#visit" data-t="visit">Visit us</a></li></ul><div class="nav-end"><button type="button" id="sound" aria-pressed="false" aria-label="Sea and pine sounds"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M2 8h4l5-4v14l-5-4H2Z"/><path class="mute" d="M16 8l6 6m0-6-6 6"/><path class="waves" d="M15 7q4 4 0 8M18 4q7 7 0 14"/></svg><span>Sound</span></button><div class="languages" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="sq" aria-pressed="false">SQ</button><button data-lang="it" aria-pressed="false">IT</button></div><a class="action" href="#visit" data-t="plan">Plan your visit</a><button class="menu-toggle" aria-label="Open navigation" aria-controls="nav-list" aria-expanded="false">☰</button></div></nav></header>
 <main id="main" tabindex="-1">
 <section id="home" class="view home"><div class="home-meta mini" id="coast">
 <span>Zvërnec / Vlorë<span class="country"> / Albania</span></span>
@@ -379,6 +379,94 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',d
 document.addEventListener('visibilitychange',refresh)
 window.addEventListener('hashchange',refresh)
 setInterval(draw,10000);setInterval(weather,300000);refresh()
+})()
+</script>
+<style>
+#sound{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--forest);border:0;background:transparent;cursor:pointer;padding:0 7px;min-height:44px;min-width:44px;font:600 10px var(--sans);text-transform:uppercase;letter-spacing:.1em}
+#sound[hidden]{display:none}
+#sound:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+#sound svg{width:23px;height:22px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;fill:none}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .waves{display:none}
+#sound[aria-pressed=true]{color:var(--olive)}
+@media(prefers-reduced-motion:no-preference){
+#sound[aria-pressed=true] .waves{animation:breath 2s ease-in-out infinite alternate}
+@keyframes breath{from{opacity:.42}to{opacity:1}}
+}
+@media(max-width:1550px){#sound span{display:none}}
+@media(min-width:1281px) and (max-width:1450px){.nav-list{gap:1.35vw}.nav-end{gap:10px}.nav{grid-template-columns:100px 1fr auto;gap:14px}}
+@media(max-width:380px){.nav-end{gap:1px}#sound{padding:0;min-width:38px}}
+</style>
+<script>
+(()=>{
+ const btn=document.querySelector('#sound')
+ const labels={en:['Sound','Sea and pine sounds','Audio unavailable'],sq:['Tingulli','Tinguj deti dhe pishash','Tingulli nuk është i disponueshëm'],it:['Audio','Suoni del mare e dei pini','Audio non disponibile']}
+ const AudioEngine=window.AudioContext||window.webkitAudioContext
+ let ctx,master,enabled=false,failed=false,stopTimer,epoch=0
+ function paint(){
+  const l=labels[lang]
+  btn.setAttribute('aria-pressed',String(enabled))
+  btn.title=failed?l[2]:l[1]
+  btn.setAttribute('aria-label',btn.title)
+  btn.querySelector('span').textContent=l[0]
+ }
+ function build(){
+  ctx=new AudioEngine()
+  master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination)
+  // Slowly modulate the spectral balance independently on each side.
+  function drift(param,period,amount){
+   const wave=ctx.createOscillator(),level=ctx.createGain()
+   wave.frequency.value=1/period;level.gain.value=amount
+   wave.connect(level).connect(param);wave.start()
+  }
+  function layer(seconds,low,high,level,pan,period,sweep){
+   const buf=ctx.createBuffer(1,Math.round(ctx.sampleRate*seconds),ctx.sampleRate)
+   const data=buf.getChannelData(0)
+   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+   const noise=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),gain=ctx.createGain()
+   noise.buffer=buf;noise.loop=true
+   hp.type='highpass';hp.frequency.value=low;hp.Q.value=-3
+   lp.type='lowpass';lp.frequency.value=high;lp.Q.value=-3
+   gain.gain.value=level
+   noise.connect(hp).connect(lp).connect(gain)
+   if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;gain.connect(p).connect(master)}
+   else gain.connect(master)
+   drift(gain.gain,period,level*.52);drift(gain.gain,period*2.37,level*.23)
+   drift(lp.frequency,period*1.03,sweep)
+   noise.start()
+  }
+  layer(8.7,64,430,.79,-.36,8.6,145)
+  layer(9.8,78,550,.61,.43,10.4,170)
+  layer(6.4,390,1850,.128,-.17,8.8,850)
+  layer(7.3,1150,3650,.047,.62,15.7,1100)
+  layer(5.9,1540,4300,.032,-.73,19.3,950)
+  ctx.onstatechange=()=>{if(enabled&&ctx.state!=='running')silence(true)}
+ }
+ function silence(immediate=false){
+  const id=++epoch;enabled=false;paint();clearTimeout(stopTimer)
+  if(!master||ctx.state==='closed')return
+  const g=master.gain,t=ctx.currentTime
+  g.cancelScheduledValues(t);g.setValueAtTime(immediate?0:g.value,t)
+  if(!immediate)g.linearRampToValueAtTime(0,t+.32)
+  const pause=()=>{if(epoch===id&&ctx.state==='running')ctx.suspend().catch(()=>{})}
+  if(immediate)pause();else stopTimer=setTimeout(pause,360)
+ }
+ btn.onclick=async()=>{
+  if(enabled){silence();return}
+  const id=++epoch;clearTimeout(stopTimer);failed=false
+  try{
+   if(!ctx||ctx.state==='closed')build()
+   await ctx.resume()
+   if(id!==epoch||document.hidden){if(document.hidden)silence(true);return}
+   const g=master.gain,t=ctx.currentTime
+   g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)
+   g.linearRampToValueAtTime(.42,t+1.35);enabled=true;paint()
+  }catch{failed=true;silence(true)}
+ }
+ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',paint))
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence(true)})
+ window.addEventListener('pagehide',()=>silence(true))
+ if(!AudioEngine)btn.hidden=true
+ paint()
 })()
 </script>
 </body></html>
